@@ -20,6 +20,12 @@ const ratingDescriptions = [
 ];
 export const ratingDescription = value => ratingDescriptions[Math.round(Number(value)*2)];
 export const overall = review => categories.reduce((n, [key]) => n + Number(review[key]), 0) / categories.length;
+const unpriced2026 = new Set([
+  '5e56baf2-3d7e-42ba-87f8-ac438cbf165e',
+  '72ceed66-9af5-4a35-a9de-4d286073d828',
+  '7548b05c-ab46-4f2c-b4ae-9b0582b11375'
+]);
+export const hasPrice = pie => !(Number(pie.price_pence) === 1 && unpriced2026.has(pie.id));
 export const perPie = pie => Number(pie.price_pence) / 100 / Number(pie.box_count);
 export const money = number => new Intl.NumberFormat('en-GB', {style:'currency', currency:'GBP'}).format(number);
 export function stats(pie, reviews) {
@@ -28,13 +34,13 @@ export function stats(pie, reviews) {
   for (const [key] of categories) result[key] = rows.length ? rows.reduce((n,r)=>n+Number(r[key]),0)/rows.length : null;
   if (rows.length) {
     result.overall = rows.reduce((n,r)=>n+overall(r),0)/rows.length;
-    result.value = result.overall / perPie(pie);
+    if (hasPrice(pie)) result.value = result.overall / perPie(pie);
   }
   return result;
 }
 export function ranked(pies, reviews, metric='overall', minimum=1) {
   return pies.filter(p=>!p.archived).map(p=>({...p,stats:stats(p,reviews)}))
-    .filter(p=>p.stats.count>=minimum)
+    .filter(p=>p.stats.count>=minimum && p.stats[metric]!=null)
     .sort((a,b)=>(b.stats[metric] ?? -1)-(a.stats[metric] ?? -1) || b.stats.count-a.stats.count || a.name.localeCompare(b.name));
 }
 export function validateReview(review) {
