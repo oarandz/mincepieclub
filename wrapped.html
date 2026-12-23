@@ -583,6 +583,51 @@ dialog .track{height:8px}
  .spread .bars{gap:11px}.spread .legend{margin-bottom:16px}
 }
 
+/* The preview and the file sent to the share sheet use the same PNG. */
+.share-spread{gap:5%;padding:19px 4% 27px 6%;grid-template-columns:1.25fr 1fr}
+.share-spread .share-copy h1{max-width:11ch}
+.share-spread .share-copy h1 em{display:block}
+.share-copy p{max-width:36ch}
+.share-buttons{display:flex;align-items:center;gap:10px 24px;flex-wrap:wrap;margin-top:28px}
+.share-buttons .btn{gap:11px}
+.share-buttons .btn:disabled{opacity:.65;cursor:wait}
+.share-buttons [hidden]{display:none}
+.share-copy #share-help{font-size:15px;line-height:1.4;margin:16px 0 0;min-height:2.8em;max-width:48ch}
+.story-print{display:grid;place-items:center}
+.story-print img,.save-view img{display:block;width:auto;height:auto;aspect-ratio:9/16;max-width:100%;border-radius:14px;background:var(--pine);outline:1px solid #ffdf8299;outline-offset:4px;box-shadow:0 15px 45px #041d1847}
+.story-print img{width:min(32svh,310px);max-height:55svh;object-fit:contain}
+.story-print img:not([src]){color:transparent}
+.save-view{display:flex;flex-direction:column;align-items:center;gap:19px;margin:20px auto 0}
+.save-view img{height:min(43svh,440px);width:auto;box-shadow:none;outline:0}
+.club-share{margin-top:15px;font-weight:750;border-bottom:1px solid currentColor}
+@media(min-width:681px) and (max-height:780px){
+ .share-spread{padding-block:7px 19px}.share-buttons{margin-top:18px}.share-spread .kicker{margin-bottom:16px}
+ .share-spread .share-copy h1{font-size:clamp(45px,5.1vw,64px)}
+}
+@media(min-width:681px) and (max-width:990px){
+ .share-spread{padding-inline:1%;grid-template-columns:1.1fr 1fr}.share-buttons{gap:6px 16px}
+ .share-buttons .btn{font-size:14px;padding:14px 19px}
+}
+@media(max-width:680px){
+ .share-spread{display:flex;text-align:center;align-items:center;gap:0;padding:12px 0 13px}
+ .share-spread .share-copy{display:contents}
+ .share-spread .share-copy .kicker,.share-spread .share-copy>p:not(#share-help){display:none}
+ .share-spread .share-copy h1{font-size:clamp(30px,8.8vw,43px);max-width:none;margin-bottom:19px}
+ .share-spread .share-copy h1 em{display:inline}
+ .share-spread .story-print{order:1}
+ .share-spread .story-print img{width:min(24.4svh,56vw);max-height:none;border-radius:9px}
+ .share-buttons{order:2;margin-top:19px;justify-content:center;gap:4px 15px}
+ .share-buttons .btn{font-size:14px;gap:8px;padding:13px 17px}
+ .share-buttons .inline{font-size:13px;gap:5px}
+ .share-copy #share-help{order:3;font-size:13px;min-height:0;margin-top:6px;max-width:41ch}
+ .club-share{margin:8px 0 -5px;font-size:14px}
+}
+@media(max-width:680px) and (max-height:750px){
+ .share-spread .story-print img{width:min(21svh,49vw)}
+ .share-spread .share-copy h1{font-size:29px;margin-bottom:12px}
+ .share-buttons{margin-top:14px}
+}
+
 </style></head>
 <body class="forest">
 <header></header>
@@ -702,8 +747,8 @@ const awards=['The Costco champion','The club columnist','The high scorer','The 
 const topQuote=[null,33,null,null,null,null,30,null,106];
 const spell={1:'one',2:'two',3:'three',4:'four',5:'five',6:'six',7:'seven'};
 function quote(r){return `<figure class="quote"><blockquote>“${esc(r.quote)}”</blockquote><figcaption>${esc(people[r.t])} on ${esc(pies[r.p].name)} · ${fmt(r.score,1)} / 5</figcaption></figure>`;}
-function names(){
- drawer.innerHTML=`<div class="drawer-top"><span class="kicker">Your 2026 story</span><button class="icon" aria-label="Close" data-close>${cross}</button></div><h2 id="drawer-title">Who’s <em>tasting?</em></h2><div class="names">${peopleOrder.map(({name,t,rows})=>`<a href="#me/${t}/1"><span>${esc(name)}</span><small>${rows.length} pie${rows.length>1?'s':''}</small>${arrow}</a>`).join('')}</div><p class="fine">Choose a name to see their 2026 tasting story.</p>`;
+function names(sharing=false){
+ drawer.innerHTML=`<div class="drawer-top"><span class="kicker">Your 2026 story</span><button class="icon" aria-label="Close" data-close>${cross}</button></div><h2 id="drawer-title">Who’s <em>tasting?</em></h2><div class="names">${peopleOrder.map(({name,t,rows})=>`<a href="#me/${t}/${sharing?5:1}"><span>${esc(name)}</span><small>${rows.length} pie${rows.length>1?'s':''}</small>${arrow}</a>`).join('')}</div><p class="fine">${sharing?'Choose your name to preview your Instagram Story.':'Choose a name to see their 2026 tasting story.'}</p>`;
  drawer.showModal();
 }
 const ribbon=()=>`<div class="ribbon">${['9 tasters','25 mince pies','111 reviews','555 scores','44 comments'].map(label=>`<span>${sparkle}${label}</span>`).join('')}${sparkle}</div>`;
@@ -729,14 +774,14 @@ function miniChart(i){
 }
 function chapter({count,idx,key,section,theme,body,last}){
  const path=k=>key+'/'+k;
- const forward=idx===count?last:[path(idx+1),'Next'];
+ const forward=idx===count?last:[path(idx+1),key!=='club' && idx===4?'My story card':'Next'];
  const previous=idx===1?'home':path(idx-1);
  document.body.className=theme+' story';
  return `<div class="chapter" data-prev="${previous}" data-next="${forward[0]}">
  <div class="story-top"><span class="kicker">${sparkle} ${section}</span>
  <div class="steps">${rep(count,j=>`<a href="#${path(j+1)}" aria-label="Go to slide ${j+1}" ${idx===j+1?'aria-current="step"':''} class="${j<idx?'done':''}"></a>`)}</div>
  <span class="number">${pad(idx)} / ${pad(count)}</span></div>
- <section class="spread">${body}</section>
+ <section class="spread${key!=='club'&&idx===count?' share-spread':''}">${body}</section>
  <div class="story-bottom"><a class="icon" aria-label="Previous slide" href="#${previous}">${back}</a><div class="story-tools">${key==='club'?'<button class="inline" data-who>Find my story</button>':'<button class="inline" data-who>Switch taster</button><button class="inline" data-all="'+key.split('/')[1]+'">My scores</button>'}</div>${button(...forward)}</div></div>`;
 }
 function scoreBars(values,others){
@@ -764,9 +809,10 @@ function personal(t,idx){
  <p class="small-copy">The line shows the other tasters’ average for the same ${n>1?'pies':'pie'}. Each pie counts once.</p></div>
  <div><div class="legend"><span><i></i>You</span><span><u></u>Other tasters</span></div>${scoreBars(self,shared)}</div>`,
  `<div><div class="kicker">${n>1?'Your biggest difference':'Your score and the club'}</div><h1>${diff(clash)>0?'You liked it <em>more.</em>':'You liked it <em>less.</em>'}</h1><p>On <strong>${esc(pies[clash.p].name)}</strong>, you were ${fmt(Math.abs(diff(clash)))} points ${diff(clash)>0?'above':'below'} ${rest(clash).length===1?'the other taster’s score':'the average of the '+spell[rest(clash).length]+' others who tasted it'}.</p>
- <div class="stats duo"><div><b>${fmt(clash.score,1)}</b>your score</div><div><b>${fmt(avg(rest(clash),r=>r.score))}</b>other tasters</div></div></div>${photo(clash.p,'Your gap',signed(diff(clash),2))}`
+ <div class="stats duo"><div><b>${fmt(clash.score,1)}</b>your score</div><div><b>${fmt(avg(rest(clash),r=>r.score))}</b>other tasters</div></div></div>${photo(clash.p,'Your gap',signed(diff(clash),2))}`,
+ idx===5?storyEnd(t):''
  ][idx-1];
- return chapter({key:'me/'+t,idx,count:4,section:name+'’s story',theme:['forest','butter','ruby','cream'][idx-1],body,last:['club/1','Club highlights']});
+ return chapter({key:'me/'+t,idx,count:5,section:name+'’s story',theme:['forest','butter','ruby','cream','forest'][idx-1],body,last:['club/1','Club highlights']});
 }
 function allScores(t){
  const {name,rows}=peopleOrder.find(x=>x.t===t);
@@ -786,7 +832,7 @@ function club(idx){
  `<div><div class="kicker">The value award</div><h1>Aldi <em>Deep Filled.</em></h1><p>At £1.19 for six, it cost just under 20p a pie. Its 2.84 score earned <strong>14.32 points per pound</strong>, the most of the 22 pies with usable prices.</p><p class="small-copy">For a higher score under 50p, Morrisons Deep Filled takes it with 3.92 at 45p.</p></div>${photo(17,'Per pie','20p')}`,
  `<div><div class="kicker">The raw results</div><h1>Harry’s <em>takes the crown.</em></h1><p>Stan gave Harry’s Jersey Mince Pie 4.4. Owen gave it 3.6. That put it first, but only those two tried it.</p><p class="small-copy">Huntley’s beat Morrisons by a whisker. Their averages were 3.929 and 3.920.</p></div>
  <div class="podium">${podium.map((p,i)=>`<div><span>${i+1}</span>${pic(p.i)}<div><strong>${esc(p.name)}</strong><small>${p.n} reviews</small></div><b>${fmt(p.raw)}</b></div>`).join('')}</div>`,
- `<div><div class="kicker">Our pick for taste</div><h1>Huntley’s <em>Farm Shop.</em></h1><p>Seven reviews and the best pastry and filling. When we account for the different tasting panels, Huntley’s leads in <strong>43.4% of simulations</strong>.</p><p class="small-copy">That makes it our pick, though the result is too close to call with confidence. Three of the four people who tried both preferred Morrisons.</p></div>${photo(2,'Adjusted','3.70')}`
+ `<div><div class="kicker">Our pick for taste</div><h1>Huntley’s <em>Farm Shop.</em></h1><p>Seven reviews and the best pastry and filling. When we account for the different tasting panels, Huntley’s leads in <strong>43.4% of simulations</strong>.</p><p class="small-copy">That makes it our pick, though the result is too close to call with confidence. Three of the four people who tried both preferred Morrisons.</p><button class="inline club-share" data-story-end>${storyCamera} Share my Instagram Story</button></div>${photo(2,'Adjusted','3.70')}`
  ][idx-1];
  return chapter({key:'club',idx,count:6,section:'Club highlights',theme:['butter','forest','cream','ruby','forest','butter'][idx-1],body,last:['reports','See both reports']});
 }
@@ -916,10 +962,163 @@ function compare(id){
  ${n?`<div class="paired"><div><span>Taster</span><span>First</span><span>Second</span><span>Gap</span></div>${common.map(x=>`<div><b>${esc(x.name)}</b><span>${fmt(x.a,1)}</span><span>${fmt(x.b,1)}</span><b>${signed(x.a-x.b,1)}</b></div>`).join('')}</div>`:''}`;
 }
 
+// Build the image before the click so the phone can open its share menu on the tap.
+function canSendStory(file) {
+  try {
+    return !!file && typeof navigator.share === 'function' &&
+      typeof navigator.canShare === 'function' && navigator.canShare({files:[file]});
+  } catch {return false;}
+}
+async function shareStory(file, onFallback) {
+  if (!canSendStory(file)) return onFallback();
+  try { await navigator.share({files:[file]}); }
+  catch (error) { if (error?.name !== 'AbortError') return onFallback(); }
+}
+const storyCamera=svg('<rect x="3" y="3" width="18" height="18" rx="5.5" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4.25" stroke="currentColor" stroke-width="2"/><circle cx="17.65" cy="6.55" r="1.25" fill="currentColor"/>');
+const storyCaption=t=>{
+  const {name,rows}=peopleOrder.find(p=>p.t===t);
+  const favourite=rows[0];
+  return {name,award:awards[t],count:rows.length,mean:fmt(avg(rows,r=>r.score)),top:pies[favourite.p].name,score:fmt(favourite.score,1)};
+};
+function storyEnd(t) {
+  const {name,award,count,mean,top,score}=storyCaption(t);
+  return `<div class="share-copy">
+    <div class="kicker">${sparkle} Your 2026 recap</div>
+    <h1>That’s a wrap, <em>${esc(name)}.</em></h1>
+    <p>Take your Pie Wrapped to Instagram Stories.</p>
+    <div class="share-buttons">
+      <button type="button" class="btn" id="send-card" disabled>${storyCamera} Share to Instagram Story</button>
+      <a class="inline" id="save-card" hidden>${down} Save image</a>
+    </div>
+    <p id="share-help" role="status" class="small-copy">Preparing your story…</p>
+  </div>
+  <div class="story-print"><img id="story-preview" width="1080" height="1920" alt="${esc(name)}’s Pie Wrapped 2026. ${esc(award)}. ${count} ${count===1?'pie':'pies'} tasted. Average ${mean} out of 5. Favourite, ${esc(top)}, ${score} out of 5."></div>`;
+}
+function loadStoryArt() {
+  const source=coverDrawing.replace('<svg ','<svg width="790" height="744" ');
+  return new Promise(resolve=>{
+    const picture=new Image();
+    picture.onload=()=>resolve(picture);
+    picture.onerror=()=>resolve(null);
+    picture.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(source);
+  });
+}
+async function renderStoryCard(t){
+  const {name,award,count,mean,top,score}=storyCaption(t);
+  const [art]=await Promise.all([loadStoryArt(),...['650 140px Display','italic 550 92px Display','700 35px DM'].map(font=>document.fonts?.load(font).catch(()=>{}))]);
+  const canvas=document.createElement('canvas');
+  canvas.width=1080;canvas.height=1920;
+  const ctx=canvas.getContext('2d',{alpha:false});
+  const green='#073d32', gold='#ffdf82', cream='#fff7e7', red='#c73522';
+  function text(label,x,y,size,colour=cream,font='650 SIZE Display, Georgia, serif',width=920){
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillStyle=colour;
+    ctx.font=font.replace('SIZE',size+'px');
+    const w=ctx.measureText(label).width;
+    if (w>width) ctx.font=font.replace('SIZE',Math.floor(size*width/w)+'px');
+    ctx.fillText(label,x,y,width);
+  }
+  const italic='italic 550 SIZE Display, Georgia, serif', sans='750 SIZE DM, Arial, sans-serif';
+  function mark(x,y,r,colour=gold){
+    ctx.save();ctx.translate(x,y);
+    ctx.fillStyle=colour;ctx.beginPath();
+    ctx.moveTo(0,-r);for (let i=0;i<4;i++){
+      ctx.quadraticCurveTo(r*.09,-r*.09,r,0);ctx.rotate(Math.PI/2);
+    }
+    ctx.closePath();ctx.fill();ctx.restore();
+  }
+  function rule(y){
+    ctx.fillStyle='#749282';ctx.fillRect(90,y,900,2);
+  }
+  ctx.fillStyle=green;ctx.fillRect(0,0,1080,1920);
+  // The patterned borders extend beyond the Story controls. All text stays in the centre.
+  for(const edge of [0,1920]){
+    ctx.save();ctx.translate(0,edge);if(edge)ctx.scale(1,-1);
+    for(let i=-1;i<=17;i++){
+      const x=i*72;
+      ctx.fillStyle=i%2?'#206348':'#16553f';
+      ctx.beginPath();ctx.arc(x,0,70,0,Math.PI);ctx.fill();
+      mark(x,96,11,i%2?cream:gold);
+    }
+    ctx.restore();
+  }
+  for(const [x,y,r] of [[100,190,24],[920,181,12],[997,282,37],[194,360,15],[75,535,17],[955,630,22],[103,875,28],[936,1010,16],[70,1100,14],[998,1180,26],[158,1730,18],[868,1748,28],[405,1774,11],[603,1723,13]])mark(x,y,r);
+  text('M I N C E   P I E   C L U B',540,254,31,gold,sans);
+  text(name+'’s',540,398,173,cream,undefined,854);
+  text('Pie Wrapped',540,552,149,gold,italic,900);
+  if(art)ctx.drawImage(art,235,642,610,574);
+  else {
+    const p=new Image();p.src=pics[peopleOrder.find(o=>o.t===t).rows[0].p];await p.decode();
+    const s=Math.min(p.width,p.height);
+    ctx.save();ctx.beginPath();ctx.arc(540,930,230,0,Math.PI*2);ctx.clip();
+    ctx.drawImage(p,(p.width-s)/2,(p.height-s)/2,s,s,310,700,460,460);ctx.restore();
+  }
+  ctx.save();ctx.translate(785,1064);ctx.rotate(.16);
+  ctx.fillStyle=red;ctx.beginPath();
+  for(let i=0;i<48;i++){
+    const a=i*Math.PI/24,r=i%2?112:124;
+    ctx.lineTo(r*Math.cos(a),r*Math.sin(a));
+  }
+  ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.arc(0,0,97,0,Math.PI*2);ctx.setLineDash([3,5]);ctx.strokeStyle=cream;ctx.lineWidth=2;ctx.stroke();
+  text('2026',0,3,65,cream,italic,165);ctx.restore();
+  text(award,540,1240,89,cream,italic,915);
+  rule(1320);rule(1493);
+  ctx.fillStyle='#749282';ctx.fillRect(539,1350,2,112);
+  text(String(count),315,1393,97,gold);
+  text(count===1?'PIE TASTED':'PIES TASTED',315,1456,29,cream,sans);
+  text(mean+' / 5',765,1393,86,gold);
+  text('MY AVERAGE',765,1456,29,cream,sans);
+  text('MY FAVOURITE',540,1553,31,gold,sans);
+  text(top+'  ·  '+score+'/5',540,1630,70,cream,undefined,929);
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+  if(!blob)throw new Error('Could not create the image');
+  return {blob,filename:'pie-wrapped-2026-'+name.toLowerCase()+'.png'};
+}
+let releaseCard=()=>{};
+async function readyStory(t){
+  const img=$('#story-preview'),send=$('#send-card'),save=$('#save-card'),help=$('#share-help');
+  try{
+    const {blob,filename}=await renderStoryCard(t);
+    if(!img.isConnected)return;
+    const url=URL.createObjectURL(blob);
+    releaseCard=()=>{URL.revokeObjectURL(url);releaseCard=()=>{};};
+    img.src=url;
+    save.href=url;save.download=filename;save.hidden=false;
+    let file;
+    try{file=new File([blob],filename,{type:blob.type});}catch{}
+    const instructions='Save the image, then open Instagram and add it to your Story from your photos.';
+    help.textContent=canSendStory(file)?'Choose Instagram Stories in the share menu. If it’s missing, save the image and add it from your photos.':instructions;
+    function fallback(){
+      if(!img.isConnected)return;
+      drawer.innerHTML=`<div class="drawer-top"><span class="kicker">${storyCamera} Instagram Story</span><button class="icon" aria-label="Close" data-close>${cross}</button></div>
+        <h2 id="drawer-title">Save your <em>story.</em></h2>
+        <p>${instructions} You can also press and hold the picture to save it on your phone.</p>
+        <div class="save-view"><img alt="${esc(img.alt)}"><a class="btn" download="${esc(filename)}">${down} Save image</a></div>`;
+      $('.save-view img',drawer).src=url;
+      $('.save-view a',drawer).href=url;
+      drawer.showModal();drawer.scrollTop=0;
+    }
+    send.disabled=false;
+    send.onclick=async()=>{
+      send.disabled=true;
+      try {await shareStory(file,fallback);}
+      finally {send.disabled=false;}
+    };
+  }catch{
+    if(!img.isConnected)return;
+    help.textContent='The image didn’t load. Try again to make your card.';
+    send.textContent='Try again';send.disabled=false;
+    send.onclick=()=>{send.disabled=true;send.innerHTML=storyCamera+' Share to Instagram Story';help.textContent='Preparing your story…';readyStory(t);};
+  }
+}
+
+let recentTaster=null;
 function route(){
+ releaseCard();
  if(drawer.open)drawer.close();
  const [s,t,k]=location.hash.slice(1).split('/');
- const isMe=s==='me'&&/^[0-8]$/.test(t)&&/^[1-4]$/.test(k);
+ const isMe=s==='me'&&/^[0-8]$/.test(t)&&/^[1-5]$/.test(k);
  const isClub=s==='club'&&/^[1-6]$/.test(t);
  const isReport=['guide','technical','reports'].includes(s);
  const now=isMe?'me':isClub?'club':isReport?'reports':'home';
@@ -931,6 +1130,7 @@ function route(){
  <a href="#reports" ${isReport?'aria-current="page"':''}>Reports</a>
  </nav><a href="./index.html" aria-label="Back to Mince Pie Club" class="exit">${back}<span>Mince Pie Club</span><small>Club site</small></a></div>`;
  container.innerHTML=isMe?personal(+t,+k):isClub?club(+t):s==='guide'?guide():s==='technical'?technical():s==='reports'?reportMenu():home();
+ if(isMe){recentTaster=+t;if(k==='5')readyStory(+t);}
  if(s==='guide'||s==='technical'){
   const top=document.createElement('button');
   top.className='icon to-top';top.innerHTML=back;top.setAttribute('aria-label','Top of report');top.hidden=true;
@@ -945,6 +1145,11 @@ function route(){
  container.focus({preventScroll:true});window.scrollTo(0,0);
 }
 document.addEventListener('click',e=>{
+ if(e.target.closest('[data-story-end]')){
+  if(recentTaster===null)names(true);
+  else location.hash='me/'+recentTaster+'/5';
+  return;
+ }
  const jump=e.target.closest('[data-jump]');
  if(jump){
   const target=$('#section-'+jump.dataset.jump);
